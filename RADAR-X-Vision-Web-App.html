@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RADAR-X Vision</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#030813;--panel:#081426;--panel2:#06101f;--line:#153149;
+  --green:#00ff66;--cyan:#00eaff;--blue:#2589ff;--red:#ff4055;
+  --yellow:#ffdf45;--text:#e9f5ff;--muted:#86a1b7
+}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}
+body{min-width:360px}
+button,input{font:inherit}
+.top-warning{
+  padding:7px 15px;text-align:center;background:#062118;color:var(--green);
+  border-bottom:1px solid #144b38;font-size:11px;letter-spacing:.08em
+}
+header{
+  height:62px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:rgba(5,12,25,.96);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)
+}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk";font-weight:700}
+.logo span{color:var(--green)}
+.system-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.led{width:8px;height:8px;border-radius:50%;background:#526779}
+.led.active{background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 1.5s infinite}
+.led.error{background:var(--red);box-shadow:0 0 12px var(--red)}
+@keyframes pulse{50%{opacity:.25}}
+.app{
+  display:grid;grid-template-columns:270px minmax(430px,1fr) 390px;
+  gap:13px;padding:13px;align-items:start
+}
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;
+  box-shadow:0 10px 35px rgba(0,0,0,.15)
+}
+.panel-title{
+  display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;
+  padding-bottom:9px;border-bottom:1px solid var(--line);
+  color:var(--cyan);font-family:"Space Grotesk";font-size:11px;
+  letter-spacing:.13em;text-transform:uppercase
+}
+.upload{
+  min-height:122px;border:1.5px dashed #226079;border-radius:10px;background:#050e1b;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:14px;cursor:pointer;transition:.2s
+}
+.upload:hover,.upload.drag{border-color:var(--green);background:#062016}
+.upload strong{color:var(--green);font-family:"Space Grotesk";font-size:13px;margin-top:6px}
+.upload small{color:var(--muted);margin-top:4px;line-height:1.5}
+.filename{font-size:11px;color:var(--cyan);margin-top:8px;word-break:break-all}
+.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{
+  border:0;border-radius:8px;padding:9px 10px;background:var(--green);
+  color:#02130a;font-weight:700;cursor:pointer;transition:.15s
+}
+.btn:hover:not(:disabled){background:var(--cyan);transform:translateY(-1px)}
+.btn.secondary{background:transparent;color:var(--cyan);border:1px solid #20506a}
+.btn.danger{background:transparent;color:var(--red);border:1px solid #59202b}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.control{margin-top:13px}
+.control label{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-bottom:5px}
+.control label output{color:var(--green);font-family:"Space Grotesk"}
+input[type=range]{width:100%;accent-color:var(--green)}
+input[type=number]{
+  width:100%;padding:8px;background:var(--panel2);border:1px solid var(--line);
+  color:var(--text);border-radius:7px
+}
+.check{display:flex;align-items:center;gap:8px;margin-top:9px;color:var(--muted);font-size:12px}
+.check input{accent-color:var(--green)}
+.metadata{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
+.meta,.metric{
+  background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px
+}
+.meta span,.metric span{
+  display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.08em
+}
+.meta b{display:block;color:var(--cyan);font-family:"Space Grotesk";margin-top:2px}
+.video-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.viewer{background:#01050c;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.viewer-label{
+  display:flex;justify-content:space-between;padding:7px 9px;background:#071322;
+  color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase
+}
+.canvas-wrap{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+.video-canvas{width:100%;height:100%;object-fit:contain;background:#01050c}
+.empty{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;color:var(--muted);font-size:12px;padding:20px
+}
+.hud{
+  position:absolute;left:8px;top:8px;padding:4px 7px;background:rgba(2,8,16,.8);
+  border:1px solid #175037;border-radius:5px;color:var(--green);
+  font-family:"Space Grotesk";font-size:10px
+}
+.timeline{display:flex;align-items:center;gap:9px;margin-top:11px}
+.timeline input{flex:1}
+.time{min-width:90px;text-align:right;color:var(--cyan);font:11px "Space Grotesk"}
+.message{
+  padding:10px 12px;border-left:3px solid var(--cyan);border-radius:7px;
+  background:var(--panel2);color:var(--muted);font-size:11.5px;margin-top:11px
+}
+.message.error{border-color:var(--red);color:#ffc6cd;background:#1e0910}
+.scope{aspect-ratio:1;background:#01050c;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.scope canvas{width:100%;height:100%}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{
+  flex:1;padding:7px;border-radius:7px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);cursor:pointer
+}
+.tab.active{border-color:#1f714c;background:#062016;color:var(--green)}
+.target-detail{
+  background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  padding:11px;margin-top:10px;color:var(--muted);font-size:11.5px
+}
+.detail-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #10253a}
+.detail-row:last-child{border:0}
+.detail-row b{color:var(--text);font-family:"Space Grotesk"}
+.dashboard{grid-column:1/-1}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.metric{text-align:center}
+.metric b{
+  display:block;color:var(--green);font:700 20px "Space Grotesk";margin-top:2px
+}
+.metric.cyan b{color:var(--cyan)}
+.metric.red b{color:var(--red)}
+.table-actions{display:flex;justify-content:flex-end;gap:7px;margin:11px 0 8px}
+.small-btn{
+  padding:7px 11px;border-radius:7px;border:1px solid #20506a;
+  background:transparent;color:var(--cyan);cursor:pointer;font-size:11px
+}
+.table-wrap{border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:310px}
+table{border-collapse:collapse;width:100%;min-width:850px;font-size:11.5px}
+th{
+  position:sticky;top:0;background:#0a1b2c;color:var(--cyan);text-align:left;
+  padding:9px;font-size:9px;text-transform:uppercase;letter-spacing:.09em
+}
+td{padding:8px 9px;border-top:1px solid #10243a;color:var(--muted)}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.selected{background:#072018}
+.id{font-family:"Space Grotesk";font-weight:700}
+.swatch{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.pill{padding:2px 7px;border-radius:10px;color:var(--green);border:1px solid #1d6948;background:#072117}
+.pill.lost{color:var(--red);border-color:#57202b;background:#210910}
+footer{padding:15px;text-align:center;color:#587187;border-top:1px solid var(--line);font-size:10.5px}
+@media(max-width:1200px){
+  .app{grid-template-columns:255px 1fr}
+  .right{grid-column:1/-1}
+  .right-content{display:grid;grid-template-columns:minmax(300px,500px) 1fr;gap:12px}
+}
+@media(max-width:800px){
+  .app{grid-template-columns:1fr;padding:9px}
+  .right,.dashboard{grid-column:auto}
+  .video-grid,.right-content{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:480px){
+  header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 13px}
+  .metrics{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="top-warning">VIDEO-BASED SIMULATED RADAR · NOT AN RF RADAR SYSTEM</div>
+
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00ff66" stroke-width="1.6">
+      <circle cx="12" cy="12" r="9"/>
+      <circle cx="12" cy="12" r="4.5"/>
+      <path d="M12 12L19 7"/>
+      <circle cx="16.2" cy="8.4" r="1.4" fill="#00eaff" stroke="none"/>
+    </svg>
+    RADAR-X <span>VISION</span>
+  </div>
+  <div class="system-status">
+    <i class="led" id="led"></i>
+    <span id="systemStatus">Standby · Upload a video</span>
+  </div>
+</header>
+
+<main class="app">
+  <aside class="panel">
+    <h2 class="panel-title">Control Panel</h2>
+
+    <div class="upload" id="dropZone">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00ff66" stroke-width="1.7">
+        <path d="M12 16V4M7 9l5-5 5 5"/>
+        <path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>
+      </svg>
+      <strong>Upload Video</strong>
+      <small>MP4, WebM, MOV or browser-supported AVI<br>Click or drop a file</small>
+    </div>
+    <input id="fileInput" type="file" accept="video/*,.mp4,.webm,.mov,.avi" hidden>
+    <div class="filename" id="filename"></div>
+
+    <div class="button-grid">
+      <button class="btn" id="startBtn" disabled>Start</button>
+      <button class="btn secondary" id="pauseBtn" disabled>Pause</button>
+      <button class="btn secondary" id="restartBtn" disabled>Restart</button>
+      <button class="btn danger" id="stopBtn" disabled>Stop</button>
+    </div>
+
+    <div class="control">
+      <label>Minimum object area <output id="areaOut">700</output></label>
+      <input id="minArea" type="range" min="100" max="6000" step="100" value="700">
+    </div>
+
+    <div class="control">
+      <label>Maximum tracking distance <output id="distanceOut">80</output></label>
+      <input id="maxDistance" type="range" min="20" max="250" step="5" value="80">
+    </div>
+
+    <div class="control">
+      <label>Disappearance tolerance <output id="goneOut">30</output></label>
+      <input id="maxGone" type="range" min="5" max="120" step="5" value="30">
+    </div>
+
+    <div class="control">
+      <label>Motion sensitivity <output id="sensitivityOut">28</output></label>
+      <input id="sensitivity" type="range" min="8" max="80" step="1" value="28">
+    </div>
+
+    <div class="control">
+      <label>Radar range <output id="rangeOut">100</output></label>
+      <input id="radarRange" type="range" min="50" max="200" step="10" value="100">
+    </div>
+
+    <div class="control">
+      <label>Calibration in metres per pixel</label>
+      <input id="metresPerPixel" type="number" min="0" step="0.001" value="0">
+    </div>
+
+    <label class="check"><input id="showTrails" type="checkbox" checked> Show movement trails</label>
+    <label class="check"><input id="showArrows" type="checkbox" checked> Show direction arrows</label>
+    <label class="check"><input id="radarSweep" type="checkbox" checked> Animate radar sweep</label>
+
+    <div class="metadata">
+      <div class="meta"><span>Estimated FPS</span><b id="videoFps">—</b></div>
+      <div class="meta"><span>Resolution</span><b id="resolution">—</b></div>
+      <div class="meta"><span>Frame count</span><b id="frameCount">—</b></div>
+      <div class="meta"><span>Duration</span><b id="duration">—</b></div>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <h2 class="panel-title">
+      Video Monitoring
+      <span id="processingLabel">Idle</span>
+    </h2>
+
+    <div class="video-grid">
+      <div class="viewer">
+        <div class="viewer-label"><span>Original video</span><span>Input</span></div>
+        <div class="canvas-wrap">
+          <canvas class="video-canvas" id="originalCanvas"></canvas>
+          <div class="empty" id="originalEmpty">Upload a prerecorded video to begin.</div>
+        </div>
+      </div>
+
+      <div class="viewer">
+        <div class="viewer-label"><span>Processed video</span><span>Tracking</span></div>
+        <div class="canvas-wrap">
+          <canvas class="video-canvas" id="processedCanvas"></canvas>
+          <div class="empty" id="processedEmpty">Bounding boxes, target IDs, speed and direction appear here.</div>
+          <div class="hud" id="recordHud" hidden>● TRACKING · <span id="hudTime">00:00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <input id="seekBar" type="range" min="0" max="1000" value="0" disabled>
+      <span class="time" id="timeLabel">00:00 / 00:00</span>
+    </div>
+
+    <div class="message">
+      Speed is reported in pixels per second until a metres-per-pixel calibration is entered.
+      A fixed camera, stable lighting and separated moving objects produce the best result.
+    </div>
+    <div class="message error" id="errorBox" hidden></div>
+
+    <video id="video" muted playsinline hidden></video>
+    <canvas id="workCanvas" hidden></canvas>
+    <canvas id="maskCanvas" hidden></canvas>
+  </section>
+
+  <section class="panel right">
+    <h2 class="panel-title">Radar and Target History</h2>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="radarView">Radar</button>
+      <button class="tab" data-tab="historyView">Selected Target</button>
+      <button class="tab" data-tab="maskView">Motion Mask</button>
+    </div>
+
+    <div class="right-content">
+      <div>
+        <div id="radarView" class="tab-view">
+          <div class="scope"><canvas id="radarCanvas" width="600" height="600"></canvas></div>
+        </div>
+
+        <div id="historyView" class="tab-view" hidden>
+          <div class="scope"><canvas id="historyCanvas" width="600" height="600"></canvas></div>
+        </div>
+
+        <div id="maskView" class="tab-view" hidden>
+          <div class="scope"><canvas id="visibleMaskCanvas" width="600" height="600"></canvas></div>
+        </div>
+      </div>
+
+      <div class="target-detail" id="targetDetail">
+        Select a target in the table to view its individual tracking information.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel dashboard">
+    <h2 class="panel-title">
+      Target Information Dashboard
+      <span id="frameLabel">Frame 0</span>
+    </h2>
+
+    <div class="metrics">
+      <div class="metric"><span>Total targets</span><b id="totalTargets">0</b></div>
+      <div class="metric cyan"><span>Active targets</span><b id="activeTargets">0</b></div>
+      <div class="metric red"><span>Lost targets</span><b id="lostTargets">0</b></div>
+      <div class="metric cyan"><span>Average speed</span><b id="averageSpeed">0</b></div>
+      <div class="metric"><span>Processing FPS</span><b id="processingFps">0</b></div>
+      <div class="metric cyan"><span>Tracking status</span><b id="trackingStatus" style="font-size:12px">IDLE</b></div>
+    </div>
+
+    <div class="table-actions">
+      <button class="small-btn" id="clearHistoryBtn">Clear Tracking Data</button>
+      <button class="small-btn" id="exportBtn">Export Targets CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Target ID</th>
+            <th>X position</th>
+            <th>Y position</th>
+            <th>Speed</th>
+            <th>Direction</th>
+            <th>Distance</th>
+            <th>Track frames</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="targetRows">
+          <tr><td colspan="8" style="text-align:center;padding:22px">No targets detected</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  RADAR-X Vision · Video-Based Multi-Target Radar Simulator · Simulated measurements are not suitable for operational use
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const video = $("video");
+const originalCanvas = $("originalCanvas");
+const processedCanvas = $("processedCanvas");
+const workCanvas = $("workCanvas");
+const maskCanvas = $("maskCanvas");
+const visibleMaskCanvas = $("visibleMaskCanvas");
+const radarCanvas = $("radarCanvas");
+const historyCanvas = $("historyCanvas");
+
+const originalCtx = originalCanvas.getContext("2d");
+const processedCtx = processedCanvas.getContext("2d");
+const workCtx = workCanvas.getContext("2d", {willReadFrequently:true});
+const maskCtx = maskCanvas.getContext("2d");
+const visibleMaskCtx = visibleMaskCanvas.getContext("2d");
+const radarCtx = radarCanvas.getContext("2d");
+const historyCtx = historyCanvas.getContext("2d");
+
+const COLORS = [
+  "#00ff66","#00eaff","#2589ff","#ff4055","#ffdf45",
+  "#ff42df","#ff9d28","#8cff3b","#ff4c93","#27b8ff"
+];
+
+let sourceWidth = 0;
+let sourceHeight = 0;
+let viewWidth = 0;
+let viewHeight = 0;
+let detectionWidth = 0;
+let detectionHeight = 0;
+
+let running = false;
+let animationId = null;
+let previousFrameTime = 0;
+let measuredFps = 30;
+let sourceFps = 30;
+let frameNumber = 0;
+let sweepAngle = 0;
+let backgroundModel = null;
+let nextTargetId = 1;
+let selectedTargetId = null;
+let tracks = new Map();
+let lastMask = null;
+
+const settings = () => ({
+  minArea: Number($("minArea").value),
+  maxDistance: Number($("maxDistance").value),
+  maxGone: Number($("maxGone").value),
+  sensitivity: Number($("sensitivity").value),
+  radarRange: Number($("radarRange").value),
+  metresPerPixel: Number($("metresPerPixel").value) || 0
+});
+
+function targetColor(id){
+  return COLORS[(id - 1) % COLORS.length];
+}
+
+function setSystemStatus(text, state=""){
+  $("systemStatus").textContent = text;
+  $("led").className = "led" + (state ? " " + state : "");
+}
+
+function showError(message){
+  $("errorBox").hidden = false;
+  $("errorBox").textContent = message;
+  setSystemStatus("Video error", "error");
+}
+
+function clearError(){
+  $("errorBox").hidden = true;
+  $("errorBox").textContent = "";
+}
+
+function formatTime(seconds){
+  if(!Number.isFinite(seconds)) return "00:00";
+  const minutes = Math.floor(seconds / 60);
+  const remaining = Math.floor(seconds % 60);
+  return String(minutes).padStart(2,"0") + ":" + String(remaining).padStart(2,"0");
+}
+
+function resetTracking(){
+  tracks = new Map();
+  nextTargetId = 1;
+  selectedTargetId = null;
+  backgroundModel = null;
+  lastMask = null;
+  frameNumber = 0;
+  renderDashboard();
+  drawRadar();
+  drawSelectedHistory();
+  renderTargetDetail();
+}
+
+function initialiseCanvasSizes(){
+  const scale = Math.min(720 / sourceWidth, 1);
+  viewWidth = Math.max(1, Math.round(sourceWidth * scale));
+  viewHeight = Math.max(1, Math.round(sourceHeight * scale));
+
+  const detectionScale = Math.min(320 / sourceWidth, 240 / sourceHeight, 1);
+  detectionWidth = Math.max(80, Math.round(sourceWidth * detectionScale));
+  detectionHeight = Math.max(45, Math.round(sourceHeight * detectionScale));
+
+  originalCanvas.width = viewWidth;
+  originalCanvas.height = viewHeight;
+  processedCanvas.width = viewWidth;
+  processedCanvas.height = viewHeight;
+  workCanvas.width = detectionWidth;
+  workCanvas.height = detectionHeight;
+  maskCanvas.width = detectionWidth;
+  maskCanvas.height = detectionHeight;
+}
+
+function enableControls(enabled){
+  ["startBtn","pauseBtn","restartBtn","stopBtn"].forEach(id => $(id).disabled = !enabled);
+  $("seekBar").disabled = !enabled;
+}
+
+function loadVideoFile(file){
+  clearError();
+
+  if(!file || (!file.type.startsWith("video/") && !/\.(mp4|webm|mov|avi|m4v)$/i.test(file.name))){
+    showError("Select a valid video file. MP4 with H.264 video is the safest browser format.");
+    return;
+  }
+
+  running = false;
+  video.pause();
+  if(animationId) cancelAnimationFrame(animationId);
+
+  const oldUrl = video.dataset.objectUrl;
+  if(oldUrl) URL.revokeObjectURL(oldUrl);
+
+  const objectUrl = URL.createObjectURL(file);
+  video.dataset.objectUrl = objectUrl;
+  video.src = objectUrl;
+  video.load();
+
+  $("filename").textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB`;
+  setSystemStatus("Reading video metadata");
+}
+
+video.addEventListener("loadedmetadata", () => {
+  sourceWidth = video.videoWidth;
+  sourceHeight = video.videoHeight;
+
+  if(!sourceWidth || !sourceHeight){
+    showError("The uploaded video does not contain readable dimensions.");
+    return;
+  }
+
+  initialiseCanvasSizes();
+  resetTracking();
+
+  sourceFps = 30;
+  $("videoFps").textContent = sourceFps.toFixed(0);
+  $("resolution").textContent = `${sourceWidth}×${sourceHeight}`;
+  $("duration").textContent = formatTime(video.duration);
+  $("frameCount").textContent = Math.round(video.duration * sourceFps).toLocaleString();
+  $("processingFps").textContent = "0";
+
+  $("originalEmpty").hidden = true;
+  $("processedEmpty").hidden = true;
+
+  enableControls(true);
+  setSystemStatus("Ready · Press Start");
+  $("processingLabel").textContent = "READY";
+  $("trackingStatus").textContent = "READY";
+
+  video.currentTime = 0;
+});
+
+video.addEventListener("loadeddata", drawCurrentFrame);
+
+video.addEventListener("error", () => {
+  showError(
+    "The browser could not decode this file. Convert it to MP4 using H.264 video and AAC audio, then upload it again."
+  );
+});
+
+video.addEventListener("ended", () => {
+  running = false;
+  $("recordHud").hidden = true;
+  $("processingLabel").textContent = "COMPLETE";
+  $("trackingStatus").textContent = "DONE";
+  setSystemStatus("Video processing completed");
+});
+
+function drawCurrentFrame(){
+  if(!sourceWidth || video.readyState < 2) return;
+
+  originalCtx.drawImage(video, 0, 0, viewWidth, viewHeight);
+  processedCtx.drawImage(video, 0, 0, viewWidth, viewHeight);
+  drawTrackOverlays();
+  drawRadar();
+}
+
+$("dropZone").addEventListener("click", () => $("fileInput").click());
+
+$("dropZone").addEventListener("dragover", event => {
+  event.preventDefault();
+  $("dropZone").classList.add("drag");
+});
+
+$("dropZone").addEventListener("dragleave", () => {
+  $("dropZone").classList.remove("drag");
+});
+
+$("dropZone").addEventListener("drop", event => {
+  event.preventDefault();
+  $("dropZone").classList.remove("drag");
+  if(event.dataTransfer.files[0]) loadVideoFile(event.dataTransfer.files[0]);
+});
+
+$("fileInput").addEventListener("change", event => {
+  if(event.target.files[0]) loadVideoFile(event.target.files[0]);
+});
+
+$("startBtn").addEventListener("click", async () => {
+  if(!video.src) return;
+
+  running = true;
+  previousFrameTime = performance.now();
+  $("recordHud").hidden = false;
+  $("processingLabel").textContent = "PROCESSING";
+  $("trackingStatus").textContent = "RUNNING";
+  setSystemStatus("Detecting and tracking targets", "active");
+
+  try{
+    await video.play();
+    animationLoop();
+  }catch(error){
+    running = false;
+    showError("Playback could not start. Interact with the page and press Start again.");
+  }
+});
+
+$("pauseBtn").addEventListener("click", () => {
+  running = false;
+  video.pause();
+  if(animationId) cancelAnimationFrame(animationId);
+  $("recordHud").hidden = true;
+  $("processingLabel").textContent = "PAUSED";
+  $("trackingStatus").textContent = "PAUSED";
+  setSystemStatus("Simulation paused");
+  drawCurrentFrame();
+});
+
+$("restartBtn").addEventListener("click", async () => {
+  video.pause();
+  video.currentTime = 0;
+  resetTracking();
+  running = true;
+  previousFrameTime = performance.now();
+  $("recordHud").hidden = false;
+  $("processingLabel").textContent = "PROCESSING";
+  $("trackingStatus").textContent = "RUNNING";
+  setSystemStatus("Restarted · Tracking targets", "active");
+  await video.play();
+  animationLoop();
+});
+
+$("stopBtn").addEventListener("click", () => {
+  running = false;
+  video.pause();
+  video.currentTime = 0;
+  if(animationId) cancelAnimationFrame(animationId);
+  resetTracking();
+  $("recordHud").hidden = true;
+  $("processingLabel").textContent = "STOPPED";
+  $("trackingStatus").textContent = "STOPPED";
+  setSystemStatus("Simulation stopped");
+  setTimeout(drawCurrentFrame, 50);
+});
+
+$("seekBar").addEventListener("input", event => {
+  if(!video.duration) return;
+  video.currentTime = video.duration * Number(event.target.value) / 1000;
+  backgroundModel = null;
+});
+
+video.addEventListener("seeked", drawCurrentFrame);
+
+function animationLoop(timestamp){
+  if(!running) return;
+
+  animationId = requestAnimationFrame(animationLoop);
+
+  const interval = 1000 / 30;
+  if(timestamp - previousFrameTime < interval) return;
+
+  const elapsed = timestamp - previousFrameTime;
+  measuredFps = Math.max(1, Math.min(60, 1000 / elapsed));
+  previousFrameTime = timestamp;
+
+  processFrame();
+
+  if(video.duration){
+    $("seekBar").value = video.currentTime / video.duration * 1000;
+  }
+
+  $("timeLabel").textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+  $("hudTime").textContent = formatTime(video.currentTime);
+}
+
+function processFrame(){
+  if(video.readyState < 2 || !viewWidth) return;
+
+  frameNumber++;
+
+  originalCtx.drawImage(video, 0, 0, viewWidth, viewHeight);
+  workCtx.drawImage(video, 0, 0, detectionWidth, detectionHeight);
+
+  const detections = detectMovingObjects();
+  updateTracks(detections);
+
+  processedCtx.drawImage(video, 0, 0, viewWidth, viewHeight);
+  drawTrackOverlays();
+  drawRadar();
+
+  if(frameNumber % 3 === 0){
+    drawSelectedHistory();
+    renderDashboard();
+    renderTargetDetail();
+  }
+
+  $("frameLabel").textContent = `Frame ${frameNumber}`;
+  $("processingFps").textContent = measuredFps.toFixed(1);
+}
+
+function detectMovingObjects(){
+  const image = workCtx.getImageData(0, 0, detectionWidth, detectionHeight);
+  const pixels = image.data;
+  const length = detectionWidth * detectionHeight;
+  const gray = new Float32Array(length);
+
+  for(let i = 0; i < length; i++){
+    const p = i * 4;
+    gray[i] = pixels[p] * .299 + pixels[p+1] * .587 + pixels[p+2] * .114;
+  }
+
+  if(!backgroundModel){
+    backgroundModel = Float32Array.from(gray);
+    lastMask = new Uint8Array(length);
+    drawMotionMask(lastMask);
+    return [];
+  }
+
+  const threshold = settings().sensitivity;
+  const rawMask = new Uint8Array(length);
+
+  for(let i = 0; i < length; i++){
+    const difference = Math.abs(gray[i] - backgroundModel[i]);
+    rawMask[i] = difference > threshold ? 1 : 0;
+
+    const updateRate = rawMask[i] ? 0.008 : 0.035;
+    backgroundModel[i] =
+      backgroundModel[i] * (1 - updateRate) + gray[i] * updateRate;
+  }
+
+  const cleaned = cleanBinaryMask(rawMask, detectionWidth, detectionHeight);
+  lastMask = cleaned;
+  drawMotionMask(cleaned);
+
+  return extractComponents(cleaned);
+}
+
+function cleanBinaryMask(mask, width, height){
+  const eroded = new Uint8Array(mask.length);
+  const opened = new Uint8Array(mask.length);
+  const closed = new Uint8Array(mask.length);
+
+  for(let y = 1; y < height - 1; y++){
+    for(let x = 1; x < width - 1; x++){
+      let keep = 1;
+
+      for(let dy = -1; dy <= 1 && keep; dy++){
+        for(let dx = -1; dx <= 1; dx++){
+          if(!mask[(y + dy) * width + x + dx]){
+            keep = 0;
+            break;
+          }
+        }
+      }
+
+      eroded[y * width + x] = keep;
+    }
+  }
+
+  for(let y = 1; y < height - 1; y++){
+    for(let x = 1; x < width - 1; x++){
+      let value = 0;
+
+      for(let dy = -1; dy <= 1 && !value; dy++){
+        for(let dx = -1; dx <= 1; dx++){
+          if(eroded[(y + dy) * width + x + dx]){
+            value = 1;
+            break;
+          }
+        }
+      }
+
+      opened[y * width + x] = value;
+    }
+  }
+
+  for(let y = 2; y < height - 2; y++){
+    for(let x = 2; x < width - 2; x++){
+      let value = 0;
+
+      for(let dy = -2; dy <= 2 && !value; dy++){
+        for(let dx = -2; dx <= 2; dx++){
+          if(opened[(y + dy) * width + x + dx]){
+            value = 1;
+            break;
+          }
+        }
+      }
+
+      closed[y * width + x] = value;
+    }
+  }
+
+  return closed;
+}
+
+function extractComponents(mask){
+  const width = detectionWidth;
+  const height = detectionHeight;
+  const visited = new Uint8Array(mask.length);
+  const queue = new Int32Array(mask.length);
+  const boxes = [];
+
+  const scaleX = viewWidth / detectionWidth;
+  const scaleY = viewHeight / detectionHeight;
+
+  for(let start = 0; start < mask.length; start++){
+    if(!mask[start] || visited[start]) continue;
+
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    visited[start] = 1;
+
+    let minX = width;
+    let minY = height;
+    let maxX = 0;
+    let maxY = 0;
+    let count = 0;
+
+    while(head < tail){
+      const current = queue[head++];
+      const y = Math.floor(current / width);
+      const x = current % width;
+
+      count++;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+
+      for(let dy = -1; dy <= 1; dy++){
+        for(let dx = -1; dx <= 1; dx++){
+          if(dx === 0 && dy === 0) continue;
+
+          const nx = x + dx;
+          const ny = y + dy;
+          if(nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+
+          const index = ny * width + nx;
+          if(mask[index] && !visited[index]){
+            visited[index] = 1;
+            queue[tail++] = index;
+          }
+        }
+      }
+    }
+
+    const fullArea = count * scaleX * scaleY;
+    if(fullArea < settings().minArea) continue;
+
+    const x = minX * scaleX;
+    const y = minY * scaleY;
+    const boxWidth = Math.max(4, (maxX - minX + 1) * scaleX);
+    const boxHeight = Math.max(4, (maxY - minY + 1) * scaleY);
+
+    boxes.push({
+      x,
+      y,
+      width:boxWidth,
+      height:boxHeight,
+      cx:x + boxWidth / 2,
+      cy:y + boxHeight / 2,
+      area:fullArea
+    });
+  }
+
+  return boxes;
+}
+
+function drawMotionMask(mask){
+  const image = maskCtx.createImageData(detectionWidth, detectionHeight);
+
+  for(let i = 0; i < mask.length; i++){
+    const p = i * 4;
+    const active = mask[i] === 1;
+
+    image.data[p] = 0;
+    image.data[p+1] = active ? 255 : 5;
+    image.data[p+2] = active ? 90 : 12;
+    image.data[p+3] = 255;
+  }
+
+  maskCtx.putImageData(image, 0, 0);
+
+  visibleMaskCtx.fillStyle = "#01050c";
+  visibleMaskCtx.fillRect(0, 0, visibleMaskCanvas.width, visibleMaskCanvas.height);
+
+  const scale = Math.min(
+    visibleMaskCanvas.width / detectionWidth,
+    visibleMaskCanvas.height / detectionHeight
+  );
+
+  const displayWidth = detectionWidth * scale;
+  const displayHeight = detectionHeight * scale;
+
+  visibleMaskCtx.imageSmoothingEnabled = false;
+  visibleMaskCtx.drawImage(
+    maskCanvas,
+    (visibleMaskCanvas.width - displayWidth) / 2,
+    (visibleMaskCanvas.height - displayHeight) / 2,
+    displayWidth,
+    displayHeight
+  );
+
+  visibleMaskCtx.fillStyle = "#00ff66";
+  visibleMaskCtx.font = "16px Space Grotesk";
+  visibleMaskCtx.fillText("MOTION FOREGROUND MASK", 18, 28);
+}
+
+function createTrack(detection){
+  const id = nextTargetId++;
+
+  tracks.set(id, {
+    id,
+    x:detection.cx,
+    y:detection.cy,
+    previousX:detection.cx,
+    previousY:detection.cy,
+    box:detection,
+    missingFrames:0,
+    status:"Active",
+    speed:0,
+    rawSpeed:0,
+    direction:"Unknown",
+    distance:0,
+    age:1,
+    history:[[detection.cx, detection.cy]],
+    firstFrame:frameNumber,
+    lastFrame:frameNumber
+  });
+}
+
+function updateTracks(detections){
+  const options = settings();
+  const candidatePairs = [];
+  const trackList = [...tracks.values()].filter(track => track.status === "Active");
+
+  trackList.forEach(track => {
+    detections.forEach((detection, detectionIndex) => {
+      const distance = Math.hypot(track.x - detection.cx, track.y - detection.cy);
+
+      if(distance <= options.maxDistance){
+        candidatePairs.push({
+          distance,
+          track,
+          detection,
+          detectionIndex
+        });
+      }
+    });
+  });
+
+  candidatePairs.sort((a,b) => a.distance - b.distance);
+
+  const usedTracks = new Set();
+  const usedDetections = new Set();
+
+  candidatePairs.forEach(pair => {
+    if(usedTracks.has(pair.track.id) || usedDetections.has(pair.detectionIndex)) return;
+
+    const track = pair.track;
+    const detection = pair.detection;
+    const displacement = Math.hypot(detection.cx - track.x, detection.cy - track.y);
+
+    track.previousX = track.x;
+    track.previousY = track.y;
+    track.x = detection.cx;
+    track.y = detection.cy;
+    track.box = detection;
+    track.missingFrames = 0;
+    track.status = "Active";
+    track.age++;
+    track.distance += displacement;
+    track.rawSpeed = displacement * sourceFps;
+    track.speed = track.rawSpeed * (options.metresPerPixel > 0 ? options.metresPerPixel : 1);
+    track.direction = calculateDirection(
+      track.previousX,
+      track.previousY,
+      track.x,
+      track.y
+    );
+    track.lastFrame = frameNumber;
+    track.history.push([track.x, track.y]);
+
+    if(track.history.length > 80) track.history.shift();
+
+    usedTracks.add(track.id);
+    usedDetections.add(pair.detectionIndex);
+  });
+
+  trackList.forEach(track => {
+    if(usedTracks.has(track.id)) return;
+
+    track.missingFrames++;
+    track.speed = 0;
+
+    if(track.missingFrames > options.maxGone){
+      track.status = "Lost";
+    }
+  });
+
+  detections.forEach((detection, index) => {
+    if(!usedDetections.has(index)) createTrack(detection);
+  });
+}
+
+function calculateDirection(previousX, previousY, currentX, currentY){
+  const dx = currentX - previousX;
+  const dy = currentY - previousY;
+
+  if(Math.abs(dx) < 1.5 && Math.abs(dy) < 1.5) return "Stationary";
+
+  const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
+
+  if(angle >= -22.5 && angle < 22.5) return "East";
+  if(angle >= 22.5 && angle < 67.5) return "North-East";
+  if(angle >= 67.5 && angle < 112.5) return "North";
+  if(angle >= 112.5 && angle < 157.5) return "North-West";
+  if(angle >= -67.5 && angle < -22.5) return "South-East";
+  if(angle >= -112.5 && angle < -67.5) return "South";
+  if(angle >= -157.5 && angle < -112.5) return "South-West";
+  return "West";
+}
+
+function drawTrackOverlays(){
+  tracks.forEach(track => {
+    if(track.status !== "Active" || !track.box) return;
+
+    const color = targetColor(track.id);
+    const box = track.box;
+
+    if($("showTrails").checked && track.history.length > 1){
+      processedCtx.save();
+      processedCtx.strokeStyle = color;
+      processedCtx.globalAlpha = .55;
+      processedCtx.lineWidth = 2;
+      processedCtx.beginPath();
+
+      track.history.forEach((point,index) => {
+        if(index === 0) processedCtx.moveTo(point[0], point[1]);
+        else processedCtx.lineTo(point[0], point[1]);
+      });
+
+      processedCtx.stroke();
+      processedCtx.restore();
+    }
+
+    processedCtx.strokeStyle = color;
+    processedCtx.lineWidth = 2;
+    processedCtx.strokeRect(box.x, box.y, box.width, box.height);
+
+    processedCtx.fillStyle = "#00eaff";
+    processedCtx.beginPath();
+    processedCtx.arc(track.x, track.y, 3.5, 0, Math.PI * 2);
+    processedCtx.fill();
+
+    const unit = settings().metresPerPixel > 0 ? "m/s" : "px/s";
+    const firstLine = `ID ${String(track.id).padStart(2,"0")}`;
+    const secondLine = `${track.speed.toFixed(1)} ${unit} · ${track.direction}`;
+
+    processedCtx.font = "700 12px Space Grotesk";
+    const width = Math.max(
+      processedCtx.measureText(firstLine).width,
+      processedCtx.measureText(secondLine).width
+    ) + 12;
+
+    const labelY = Math.max(34, box.y);
+
+    processedCtx.fillStyle = "rgba(2,8,18,.86)";
+    processedCtx.fillRect(box.x, labelY - 34, width, 32);
+
+    processedCtx.fillStyle = color;
+    processedCtx.fillText(firstLine, box.x + 6, labelY - 20);
+
+    processedCtx.font = "11px Inter";
+    processedCtx.fillStyle = "#e9f5ff";
+    processedCtx.fillText(secondLine, box.x + 6, labelY - 7);
+
+    if($("showArrows").checked){
+      drawDirectionArrow(processedCtx, track, color);
+    }
+  });
+}
+
+function drawDirectionArrow(context, track, color){
+  const dx = track.x - track.previousX;
+  const dy = track.y - track.previousY;
+  const magnitude = Math.hypot(dx, dy);
+
+  if(magnitude < 1.5) return;
+
+  const ux = dx / magnitude;
+  const uy = dy / magnitude;
+  const length = 28;
+  const endX = track.x + ux * length;
+  const endY = track.y + uy * length;
+
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = 2;
+
+  context.beginPath();
+  context.moveTo(track.x, track.y);
+  context.lineTo(endX, endY);
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(endX, endY);
+  context.lineTo(endX - ux * 8 - uy * 4, endY - uy * 8 + ux * 4);
+  context.lineTo(endX - ux * 8 + uy * 4, endY - uy * 8 - ux * 4);
+  context.closePath();
+  context.fill();
+}
+
+function mapToRadar(x, y, radius, centre){
+  const radarX = ((x - viewWidth / 2) / (viewWidth / 2)) * radius;
+  const radarY = ((viewHeight / 2 - y) / (viewHeight / 2)) * radius;
+
+  return [
+    centre + radarX,
+    centre - radarY
+  ];
+}
+
+function drawRadar(){
+  const width = radarCanvas.width;
+  const centre = width / 2;
+  const radius = centre - 28;
+
+  radarCtx.fillStyle = "#01050c";
+  radarCtx.fillRect(0, 0, width, width);
+
+  const glow = radarCtx.createRadialGradient(
+    centre,centre,radius*.25,
+    centre,centre,radius
+  );
+  glow.addColorStop(0,"rgba(0,255,102,.03)");
+  glow.addColorStop(1,"rgba(0,255,102,.13)");
+
+  radarCtx.fillStyle = glow;
+  radarCtx.beginPath();
+  radarCtx.arc(centre,centre,radius,0,Math.PI*2);
+  radarCtx.fill();
+
+  radarCtx.strokeStyle = "rgba(0,255,102,.45)";
+  radarCtx.lineWidth = 1;
+
+  [.25,.5,.75,1].forEach(factor => {
+    radarCtx.beginPath();
+    radarCtx.arc(centre,centre,radius*factor,0,Math.PI*2);
+    radarCtx.stroke();
+
+    radarCtx.fillStyle = "rgba(0,255,102,.65)";
+    radarCtx.font = "12px Space Grotesk";
+    radarCtx.fillText(
+      Math.round(settings().radarRange * factor),
+      centre + 5,
+      centre - radius * factor + 14
+    );
+  });
+
+  radarCtx.beginPath();
+  radarCtx.moveTo(centre-radius,centre);
+  radarCtx.lineTo(centre+radius,centre);
+  radarCtx.moveTo(centre,centre-radius);
+  radarCtx.lineTo(centre,centre+radius);
+  radarCtx.stroke();
+
+  radarCtx.setLineDash([5,7]);
+  radarCtx.beginPath();
+  radarCtx.moveTo(centre-radius*.707,centre-radius*.707);
+  radarCtx.lineTo(centre+radius*.707,centre+radius*.707);
+  radarCtx.moveTo(centre+radius*.707,centre-radius*.707);
+  radarCtx.lineTo(centre-radius*.707,centre+radius*.707);
+  radarCtx.stroke();
+  radarCtx.setLineDash([]);
+
+  if($("radarSweep").checked){
+    sweepAngle = (sweepAngle + 2.7) % 360;
+    const angle = sweepAngle * Math.PI / 180;
+
+    radarCtx.save();
+    radarCtx.translate(centre,centre);
+    radarCtx.rotate(angle);
+
+    const sweepGradient = radarCtx.createLinearGradient(0,0,radius,0);
+    sweepGradient.addColorStop(0,"rgba(0,255,102,.08)");
+    sweepGradient.addColorStop(1,"rgba(0,255,102,.7)");
+
+    radarCtx.fillStyle = "rgba(0,255,102,.07)";
+    radarCtx.beginPath();
+    radarCtx.moveTo(0,0);
+    radarCtx.arc(0,0,radius,-.32,0);
+    radarCtx.closePath();
+    radarCtx.fill();
+
+    radarCtx.strokeStyle = sweepGradient;
+    radarCtx.lineWidth = 2;
+    radarCtx.beginPath();
+    radarCtx.moveTo(0,0);
+    radarCtx.lineTo(radius,0);
+    radarCtx.stroke();
+
+    radarCtx.restore();
+  }
+
+  tracks.forEach(track => {
+    if(track.status !== "Active") return;
+
+    const color = targetColor(track.id);
+    const radarHistory = track.history.map(point =>
+      mapToRadar(point[0],point[1],radius,centre)
+    );
+
+    if($("showTrails").checked && radarHistory.length > 1){
+      radarCtx.strokeStyle = color;
+      radarCtx.globalAlpha = .55;
+      radarCtx.lineWidth = 2;
+      radarCtx.beginPath();
+
+      radarHistory.forEach((point,index) => {
+        if(index === 0) radarCtx.moveTo(point[0],point[1]);
+        else radarCtx.lineTo(point[0],point[1]);
+      });
+
+      radarCtx.stroke();
+      radarCtx.globalAlpha = 1;
+    }
+
+    const position = mapToRadar(track.x,track.y,radius,centre);
+
+    radarCtx.fillStyle = color;
+    radarCtx.shadowColor = color;
+    radarCtx.shadowBlur = 12;
+    radarCtx.beginPath();
+    radarCtx.arc(position[0],position[1],6,0,Math.PI*2);
+    radarCtx.fill();
+    radarCtx.shadowBlur = 0;
+
+    radarCtx.fillStyle = color;
+    radarCtx.font = "700 13px Space Grotesk";
+    radarCtx.fillText(`ID ${track.id}`,position[0]+9,position[1]-8);
+  });
+
+  radarCtx.fillStyle = "#00ff66";
+  radarCtx.font = "700 15px Space Grotesk";
+  radarCtx.fillText("SIMULATED RADAR VIEW",18,27);
+
+  radarCtx.fillStyle = "#86a1b7";
+  radarCtx.font = "11px Inter";
+  radarCtx.fillText(
+    `Mapped range: ${settings().radarRange} units`,
+    18,
+    width - 16
+  );
+}
+
+function drawSelectedHistory(){
+  const width = historyCanvas.width;
+  const height = historyCanvas.height;
+
+  historyCtx.fillStyle = "#01050c";
+  historyCtx.fillRect(0,0,width,height);
+
+  historyCtx.strokeStyle = "rgba(0,255,102,.15)";
+  historyCtx.lineWidth = 1;
+
+  for(let i = 0; i <= 10; i++){
+    const position = i * width / 10;
+
+    historyCtx.beginPath();
+    historyCtx.moveTo(position,0);
+    historyCtx.lineTo(position,height);
+    historyCtx.stroke();
+
+    historyCtx.beginPath();
+    historyCtx.moveTo(0,position);
+    historyCtx.lineTo(width,position);
+    historyCtx.stroke();
+  }
+
+  historyCtx.fillStyle = "#00ff66";
+  historyCtx.font = "700 15px Space Grotesk";
+  historyCtx.fillText("INDIVIDUAL TARGET TRAJECTORY",18,28);
+
+  const track = tracks.get(selectedTargetId);
+
+  if(!track || track.history.length < 2){
+    historyCtx.fillStyle = "#86a1b7";
+    historyCtx.font = "14px Inter";
+    historyCtx.textAlign = "center";
+    historyCtx.fillText(
+      "Select a tracked target with at least two recorded positions.",
+      width/2,
+      height/2
+    );
+    historyCtx.textAlign = "left";
+    return;
+  }
+
+  const padding = 55;
+  const colour = targetColor(track.id);
+  const scaleX = (width - padding * 2) / viewWidth;
+  const scaleY = (height - padding * 2) / viewHeight;
+
+  historyCtx.strokeStyle = colour;
+  historyCtx.lineWidth = 3;
+  historyCtx.beginPath();
+
+  track.history.forEach((point,index) => {
+    const x = padding + point[0] * scaleX;
+    const y = padding + point[1] * scaleY;
+
+    if(index === 0) historyCtx.moveTo(x,y);
+    else historyCtx.lineTo(x,y);
+  });
+
+  historyCtx.stroke();
+
+  const first = track.history[0];
+  const last = track.history[track.history.length - 1];
+
+  historyCtx.fillStyle = "#00eaff";
+  historyCtx.beginPath();
+  historyCtx.arc(padding + first[0]*scaleX,padding + first[1]*scaleY,6,0,Math.PI*2);
+  historyCtx.fill();
+
+  historyCtx.fillStyle = colour;
+  historyCtx.beginPath();
+  historyCtx.arc(padding + last[0]*scaleX,padding + last[1]*scaleY,8,0,Math.PI*2);
+  historyCtx.fill();
+
+  historyCtx.fillStyle = colour;
+  historyCtx.font = "700 14px Space Grotesk";
+  historyCtx.fillText(`TARGET ID ${track.id}`,18,height-20);
+}
+
+function renderDashboard(){
+  const all = [...tracks.values()];
+  const active = all.filter(track => track.status === "Active");
+  const lost = all.filter(track => track.status === "Lost");
+
+  const average = active.length
+    ? active.reduce((sum,track) => sum + track.speed,0) / active.length
+    : 0;
+
+  $("totalTargets").textContent = all.length;
+  $("activeTargets").textContent = active.length;
+  $("lostTargets").textContent = lost.length;
+  $("averageSpeed").textContent = average.toFixed(1);
+
+  const unit = settings().metresPerPixel > 0 ? "m/s" : "px/s";
+  $("averageSpeed").title = unit;
+
+  if(!all.length){
+    $("targetRows").innerHTML =
+      '<tr><td colspan="8" style="text-align:center;padding:22px">No targets detected</td></tr>';
+    return;
+  }
+
+  $("targetRows").innerHTML = all
+    .sort((a,b) => a.id - b.id)
+    .map(track => `
+      <tr data-id="${track.id}" class="${selectedTargetId === track.id ? "selected" : ""}">
+        <td class="id">
+          <i class="swatch" style="background:${targetColor(track.id)}"></i>
+          ID ${String(track.id).padStart(2,"0")}
+        </td>
+        <td>${track.x.toFixed(0)}</td>
+        <td>${track.y.toFixed(0)}</td>
+        <td>${track.speed.toFixed(2)} ${unit}</td>
+        <td>${track.direction}</td>
+        <td>${track.distance.toFixed(1)} px</td>
+        <td>${track.age}</td>
+        <td><span class="pill ${track.status === "Lost" ? "lost" : ""}">${track.status}</span></td>
+      </tr>
+    `).join("");
+
+  document.querySelectorAll("#targetRows tr[data-id]").forEach(row => {
+    row.addEventListener("click", () => {
+      selectedTargetId = Number(row.dataset.id);
+      renderDashboard();
+      renderTargetDetail();
+      drawSelectedHistory();
+    });
+  });
+}
+
+function renderTargetDetail(){
+  const track = tracks.get(selectedTargetId);
+
+  if(!track){
+    $("targetDetail").innerHTML =
+      "Select a target in the table to view its individual tracking information.";
+    return;
+  }
+
+  const speedUnit = settings().metresPerPixel > 0 ? "m/s" : "px/s";
+
+  $("targetDetail").innerHTML = `
+    <div style="color:${targetColor(track.id)};font:700 14px 'Space Grotesk';margin-bottom:7px">
+      TARGET ID ${String(track.id).padStart(2,"0")}
+    </div>
+    <div class="detail-row"><span>Status</span><b>${track.status}</b></div>
+    <div class="detail-row"><span>Current position</span><b>${track.x.toFixed(0)}, ${track.y.toFixed(0)}</b></div>
+    <div class="detail-row"><span>Estimated speed</span><b>${track.speed.toFixed(2)} ${speedUnit}</b></div>
+    <div class="detail-row"><span>Direction</span><b>${track.direction}</b></div>
+    <div class="detail-row"><span>Pixel distance</span><b>${track.distance.toFixed(1)} px</b></div>
+    <div class="detail-row"><span>Recorded positions</span><b>${track.history.length}</b></div>
+    <div class="detail-row"><span>First detected frame</span><b>${track.firstFrame}</b></div>
+    <div class="detail-row"><span>Last detected frame</span><b>${track.lastFrame}</b></div>
+  `;
+}
+
+$("clearHistoryBtn").addEventListener("click", () => {
+  resetTracking();
+  setSystemStatus(running ? "Tracking data cleared · Processing" : "Tracking data cleared", running ? "active" : "");
+});
+
+$("exportBtn").addEventListener("click", () => {
+  const all = [...tracks.values()];
+
+  if(!all.length){
+    showError("There is no target information to export.");
+    return;
+  }
+
+  clearError();
+
+  const unit = settings().metresPerPixel > 0 ? "m/s" : "px/s";
+  const rows = [
+    ["Target ID","X","Y",`Speed (${unit})`,"Direction","Distance (pixels)","Track frames","Status"],
+    ...all.map(track => [
+      track.id,
+      track.x.toFixed(2),
+      track.y.toFixed(2),
+      track.speed.toFixed(2),
+      track.direction,
+      track.distance.toFixed(2),
+      track.age,
+      track.status
+    ])
+  ];
+
+  const csv = rows
+    .map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "radar-x-targets.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+});
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+    document.querySelectorAll(".tab-view").forEach(view => view.hidden = true);
+
+    button.classList.add("active");
+    $(button.dataset.tab).hidden = false;
+
+    if(button.dataset.tab === "historyView") drawSelectedHistory();
+  });
+});
+
+[
+  ["minArea","areaOut"],
+  ["maxDistance","distanceOut"],
+  ["maxGone","goneOut"],
+  ["sensitivity","sensitivityOut"],
+  ["radarRange","rangeOut"]
+].forEach(([inputId,outputId]) => {
+  $(inputId).addEventListener("input", () => {
+    $(outputId).textContent = $(inputId).value;
+    drawRadar();
+  });
+});
+
+$("metresPerPixel").addEventListener("input", () => {
+  renderDashboard();
+  renderTargetDetail();
+});
+
+$("showTrails").addEventListener("change", drawCurrentFrame);
+$("showArrows").addEventListener("change", drawCurrentFrame);
+$("radarSweep").addEventListener("change", drawRadar);
+
+function initialiseEmptyDisplays(){
+  radarCanvas.width = radarCanvas.height = 600;
+  historyCanvas.width = historyCanvas.height = 600;
+  visibleMaskCanvas.width = visibleMaskCanvas.height = 600;
+
+  visibleMaskCtx.fillStyle = "#01050c";
+  visibleMaskCtx.fillRect(0,0,600,600);
+  visibleMaskCtx.fillStyle = "#86a1b7";
+  visibleMaskCtx.font = "14px Inter";
+  visibleMaskCtx.textAlign = "center";
+  visibleMaskCtx.fillText("The foreground motion mask will appear here.",300,300);
+  visibleMaskCtx.textAlign = "left";
+
+  drawRadar();
+  drawSelectedHistory();
+  renderDashboard();
+}
+
+initialiseEmptyDisplays();
+</script>
+</body>
+</html>
